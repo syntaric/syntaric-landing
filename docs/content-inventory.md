@@ -264,7 +264,7 @@ below is from today's three lists; each line needs what Syntaric did.*
 *   **National and regional programmes:** VWS (Dutch Ministry of Health),
     VECOZO, NJII, RSO Zuid-Limburg, Stichting NUTS.
 *   **Vendors:** Firely, Open Line, Open Line Vitaly, Tactuum, Medblocks,
-    HTEC, freshehr, SRC Infonet, CumuluZ, Enovation, InterSystems, Tiani,
+    HTEC, freshEHR, SRC Infonet, CumuluZ, Enovation, InterSystems, Tiani,
     Philips.
 *   TODO-OWNER: for each name, one line on what Syntaric did, permission to
     name it, and whether it is a client or a partner.
