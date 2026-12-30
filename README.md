@@ -51,9 +51,9 @@ npm run check      # unit tests, build --check, link check
 - any generated file, `index.html` or anything under `preview/` contains
   `TODO-OWNER` (a fact only the owner can supply is still missing);
 - an internal link or `#anchor` is broken, a URL from
-  `tools/sitemap-baseline.txt` is missing from `sitemap.xml`, or one of the 8
+  `tools/sitemap-baseline.txt` is missing from `sitemap.xml`, or one of the 10
   home anchors (`services`, `engagements`, `expertise`, `products`,
-  `openfhir`, `unio`, `collaborators`, `contact`) is gone.
+  `openfhir`, `unio`, `idem`, `collaborators`, `contact`, `writing`) is gone.
 
 ### Marker regions in `index.html`
 

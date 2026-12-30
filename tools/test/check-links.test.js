@@ -7,9 +7,9 @@ const os = require('os');
 const path = require('path');
 const { checkSite } = require('../check-links');
 
-const ANCHORS = ['services', 'engagements', 'expertise', 'products', 'openfhir', 'unio', 'collaborators', 'contact', 'writing'];
+const ANCHORS = ['services', 'engagements', 'expertise', 'products', 'openfhir', 'unio', 'idem', 'collaborators', 'contact', 'writing'];
 
-/** A minimal site: home with the 8 anchors, one blog post, a sitemap. */
+/** A minimal site: home with the home anchors, one blog post, a sitemap. */
 function site(postBody) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-links-'));
   const home = `<html><body>${ANCHORS.map(id => `<section id="${id}"></section>`).join('')}<a href="blog/">Blog</a></body></html>`;

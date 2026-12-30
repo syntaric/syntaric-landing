@@ -4,7 +4,7 @@
  *
  * - every internal href/src resolves to a file, every #fragment to an id
  * - every URL in tools/sitemap-baseline.txt is in sitemap.xml
- * - the 8 home anchors exist
+ * - the home anchors exist
  * - no home figure carries more than 8 KB of text
  * - nothing loads from a third-party host (scripts, styles, images,
  *   iframes, media, CSS url(), URLs in inline scripts), except HOST_EXCEPTIONS
@@ -19,7 +19,7 @@ const path = require('path');
 
 const SITE = 'https://syntaric.com';
 // The 8 ids that must keep working (Goal 9), plus `writing` from commit 0.6.
-const HOME_ANCHORS = ['services', 'engagements', 'expertise', 'products', 'openfhir', 'unio', 'collaborators', 'contact', 'writing'];
+const HOME_ANCHORS = ['services', 'engagements', 'expertise', 'products', 'openfhir', 'unio', 'idem', 'collaborators', 'contact', 'writing'];
 const FIGURE_TEXT_LIMIT = 8 * 1024;
 // Goal 10: no third-party loads besides analytics (GoatCounter script and beacon).
 const ALLOWED_HOSTS = new Set(['syntaric.com', 'gc.zgo.at', 'syntaric.goatcounter.com']);
