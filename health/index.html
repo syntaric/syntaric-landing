@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How openFHIR, Unio and Idem work together | Syntaric</title>
+    <meta name="description" content="Syntaric's three products in one picture: openFHIR translates between FHIR and openEHR, Unio makes many openEHR repositories answer as one, and Idem knows which patient numbers are the same person.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://health.syntaric.com/">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://health.syntaric.com/">
+    <meta property="og:title" content="How openFHIR, Unio and Idem work together">
+    <meta property="og:description" content="Syntaric's three products in one picture: openFHIR, Unio and Idem between the applications and the care providers.">
+    <meta property="og:image" content="https://health.syntaric.com/share.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="627">
+    <meta property="og:image:alt" content="Syntaric: how openFHIR, Unio and Idem work together">
+    <meta property="og:site_name" content="Syntaric">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="How openFHIR, Unio and Idem work together">
+    <meta name="twitter:description" content="Syntaric's three products in one picture: openFHIR, Unio and Idem between the applications and the care providers.">
+    <meta name="twitter:image" content="https://health.syntaric.com/share.png">
+
+    <!-- This folder is served as health.syntaric.com from a repository of
+         its own (tools/publish-health.sh), so every address here is relative
+         to the folder and everything the page loads lies in it. -->
+    <link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="shortcut icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <link rel="preload" href="assets/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- The path keeps this page's visits apart from the home page's: both are "/" on their hosts. -->
+    <script data-goatcounter="https://syntaric.goatcounter.com/count" data-goatcounter-settings='{"path": "health.syntaric.com/"}' async src="https://gc.zgo.at/count.js"></script>
+    <!-- @css -->
+    <style>
+/*
+ * assets/site.css — the single stylesheet source (decision #13).
+ * blog/build.js inlines it into every page: home gets @shared + @page home,
+ * blog pages get @shared + @page blog, the architecture page gets @shared +
+ * @page architecture. Edit here, then run `npm run build`.
+ * The four marker comments split the file; keep each on its own line.
+ * No nested CSS (older WebViews), no animation-timeline.
+ */
+
+/* ─── FONTS ───────────────────────────────────────────────── */
+/* Self-hosted, subset to Latin-1 + Latin Extended-A + common punctuation
+   (assets/fonts/OFL.txt). The fallback faces are local fonts scaled to the
+   web font's metrics, so the swap moves text by almost nothing. */
+@font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    src: url('assets/fonts/atkinson-hyperlegible-next.woff2') format('woff2');
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Atkinson Hyperlegible Mono';
+    src: url('assets/fonts/atkinson-hyperlegible-mono.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Atkinson Next Fallback';
+    src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica');
+    size-adjust: 100%;
+    ascent-override: 98.4%;
+    descent-override: 31.6%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: 'Atkinson Mono Fallback';
+    src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('Courier');
+    size-adjust: 105.3%;
+    ascent-override: 93.4%;
+    descent-override: 30%;
+    line-gap-override: 0%;
+}
+
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --ground: #f6f3ee;
+    --ink: #122e49;
+    --ink-2: #40556a;
+    --ink-3: #56697a;
+    --rule: #bdc2c5;
+    --hair: #dbdbda;
+    --panel: #ece9e3;
+
+    --font: 'Atkinson Hyperlegible Next', 'Atkinson Next Fallback', sans-serif;
+    --mono: 'Atkinson Hyperlegible Mono', 'Atkinson Mono Fallback', monospace;
+    --t-xs: 0.8125rem;
+    --t-s: 0.9375rem;
+    --t-m: 1.0625rem;
+    --t-l: 1.375rem;
+    --t-xl: 1.75rem;
+    --t-post: clamp(1.875rem, 2.6vw + 1.1rem, 2.75rem);
+    --t-hero: clamp(2.125rem, 5.2vw + 0.9rem, 3.5rem);
+
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+    --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --dur-short: 200ms;
+    --dur-long: 900ms;
+
+    --measure: 36rem;
+    --page: 72rem;
+    --radius: 4px;
+
+    /* Old names used by the shared nav and footer. */
+    --ink-light: var(--ink-2);
+    --ink-muted: var(--ink-3);
+    --surface: var(--ground);
+    --surface-2: var(--panel);
+    --surface-3: var(--panel);
+    --border: var(--hair);
+    --accent: var(--ink);
+    --accent-light: var(--panel);
+    --shadow: 0 8px 24px rgba(18, 46, 73, 0.10);
+    --nav-h: 64px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --dur-short: 0ms;
+        --dur-long: 0ms;
+    }
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    color: var(--ink);
+    background: var(--ground);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ─── NAV ─────────────────────────────────────────────────── */
+header {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    background: rgba(255,255,255,0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    height: var(--nav-h);
+}
+
+nav {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+}
+
+.logo img {
+    height: 36px;
+    width: auto;
+}
+
+.logo-name {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    list-style: none;
+}
+
+.nav-links a {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink-light);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.nav-links a:hover {
+    color: var(--ink);
+}
+
+.nav-cta {
+    background: var(--ink) !important;
+    color: var(--surface) !important;
+    padding: 0.55rem 1.25rem !important;
+    border-radius: 8px !important;
+    font-size: 0.875rem !important;
+    transition: background 0.2s, opacity 0.2s !important;
+}
+
+.nav-cta:hover {
+    opacity: 0.85;
+}
+
+/* ─── NAV: link groups and mobile menu ───────────────────── */
+/* Below 640 px the section links fold into a menu; Blog and Contact stay
+   beside the Menu button. Without JavaScript (no html.js) the full list
+   shows as a wrapping row and the button stays hidden. */
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+}
+
+.nav-links a[aria-current="page"] {
+    color: var(--accent);
+}
+
+.nav-toggle {
+    display: none;
+    align-items: center;
+    min-width: 24px;
+    min-height: 36px;
+    padding: 0.4rem 0.8rem;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+@media (max-width: 640px) {
+    header {
+        height: auto;
+        min-height: var(--nav-h);
+    }
+
+    nav {
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+
+    .nav-right,
+    .nav-links {
+        flex-wrap: wrap;
+        gap: 0.5rem 1.25rem;
+    }
+
+    html.js header {
+        height: var(--nav-h);
+    }
+
+    html.js nav {
+        flex-wrap: nowrap;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    html.js .nav-right,
+    html.js .nav-keep {
+        flex-wrap: nowrap;
+        gap: 0.75rem;
+    }
+
+    html.js .nav-keep .nav-cta {
+        padding: 0.45rem 0.85rem !important;
+    }
+
+    html.js .nav-toggle {
+        display: inline-flex;
+        padding: 0.4rem 0.65rem;
+    }
+
+    html.js .nav-main {
+        display: none;
+    }
+
+    html.js body.nav-open .nav-main {
+        display: flex;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 8px 24px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        box-shadow: var(--shadow);
+    }
+
+    html.js body.nav-open .nav-main a {
+        display: block;
+        padding: 12px 0;
+        font-size: 1rem;
+    }
+}
+
+/* Narrow phones: the mark alone, so logo, Blog, Contact and Menu fit one row. */
+@media (max-width: 380px) {
+    html.js .logo-name {
+        display: none;
+    }
+}
+
+/* ─── FOOTER ──────────────────────────────────────────────── */
+footer {
+    background: var(--ink);
+    padding: 32px 0;
+    border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.footer-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.footer-logo-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.8);
+}
+
+.footer-right {
+    font-size: 0.78rem;
+    color: rgba(255,255,255,0.7);
+    text-align: right;
+}
+
+.footer-right p + p {
+    margin-top: 2px;
+}
+
+.footer-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    list-style: none;
+}
+
+.footer-nav a,
+.footer-contact a {
+    font-size: 0.82rem;
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.footer-nav a:hover,
+.footer-contact a:hover {
+    color: rgba(255,255,255,0.9);
+}
+
+.footer-contact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;    /* as the footer nav rows: keeps both links 24 px targets (WCAG 2.5.8) */
+}
+
+/* Logo, links and contact on the first row; the legal lines below. */
+.footer-inner {
+    align-items: flex-start;
+    row-gap: 1.25rem;
+}
+
+.footer-inner .footer-right {
+    flex-basis: 100%;
+    padding-top: 1rem;
+    text-align: left;
+    border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+@media (max-width: 640px) {
+    .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .footer-right {
+        text-align: left;
+    }
+}
+
+/* Overrides of the nav and footer rules above for the new tokens. */
+body {
+    font-family: var(--font);
+    font-size: var(--t-m);
+    line-height: 1.55;
+}
+
+.container {
+    max-width: var(--page);
+    margin: 0 auto;
+    padding: 0 var(--s-5);
+}
+
+header {
+    background: rgba(246, 243, 238, 0.94);
+}
+
+.nav-cta {
+    border-radius: var(--radius) !important;
+}
+
+.nav-toggle {
+    border-color: var(--rule);
+    border-radius: var(--radius);
+}
+
+.label {
+    font-family: var(--mono);
+    font-size: var(--t-xs);
+    color: var(--ink-3);
+}
+
+/* The architecture page (health/, served as health.syntaric.com): one figure that fills the screen,
+   drawn by tools/architecture.js. Values: docs/design-tokens.md,
+   "Architecture figure". The page gets @shared and this block only. */
+
+.arch-page {
+    position: relative;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.arch-home {
+    position: absolute;
+    top: var(--s-5);
+    left: var(--s-5);
+    z-index: 1;
+    display: block;
+    padding: var(--s-1);
+    border-radius: var(--radius);
+}
+
+.arch-home img {
+    display: block;
+    height: 36px;
+    width: auto;
+}
+
+.arch-home:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+/* Phones and portrait screens: the figure that reads top to bottom, at the
+   width of a phone. Landscape screens from 1000 px: the figure that reads
+   left to right, as large as the window allows. */
+.arch-fig {
+    display: block;
+}
+
+.arch-fig--wide {
+    display: none;
+}
+
+.arch-fig--narrow {
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    margin: 0 auto;
+    padding: var(--s-8) var(--s-3) var(--s-6);
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+    .arch-fig--wide {
+        display: block;
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        min-height: 34rem;
+    }
+
+    .arch-fig--narrow {
+        display: none;
+    }
+}
+
+.arch-fig .arch-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    fill: var(--ink-3);
+}
+
+/* The ground-coloured edge keeps the rings behind the notes out of the words. */
+.arch-fig .arch-note {
+    font-family: var(--font);
+    font-size: 15px;
+    fill: var(--ink-2);
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 8px;
+    stroke-linejoin: round;
+}
+
+.arch-icon {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.arch-lines {
+    fill: none;
+    stroke-linecap: round;
+    transition: opacity var(--dur-short) var(--ease);
+}
+
+.arch-dot,
+.arch-dot-still {
+    fill: var(--ink);
+}
+
+/* The points travel along the lines; with reduced motion they rest. */
+.arch-dot-still {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arch-dot {
+        display: none;
+    }
+
+    .arch-dot-still {
+        display: inline;
+    }
+}
+
+/* The area of a product that takes the pointer. With the keyboard on the
+   product it is also the focus frame: the link's own outline would follow
+   the uncropped logo files, far outside the product. */
+.arch-hit {
+    fill: transparent;
+}
+
+.arch-product:focus-visible {
+    outline: none;
+}
+
+.arch-product:focus-visible .arch-hit {
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.arch-product {
+    cursor: pointer;
+}
+
+/* The product's address under its note, drawn as the site's text links are:
+   it is what says, before the pointer arrives, that the product is a link. */
+.arch-fig .arch-link {
+    font-family: var(--mono);
+    font-size: 12px;
+    fill: var(--ink);
+}
+
+.arch-link-rule,
+.arch-link-arrow {
+    fill: none;
+    stroke: var(--rule);
+    stroke-width: 1;
+    transition: stroke var(--dur-short) var(--ease);
+}
+
+.arch-link-arrow {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.arch-product:hover .arch-link-rule,
+.arch-product:focus-visible .arch-link-rule {
+    stroke: var(--ink);
+}
+
+/* The card of a product (wide figure only): it shows while the pointer or
+   the keyboard is on the product, and never takes the pointer itself. */
+.arch-card {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-short) var(--ease);
+}
+
+.arch-card-shape {
+    fill: var(--ground);
+    stroke: var(--ink);
+    stroke-width: 1;
+    filter: drop-shadow(0 8px 12px rgba(18, 46, 73, 0.10));
+}
+
+.arch-fig .arch-card-title {
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 700;
+    fill: var(--ink);
+}
+
+.arch-fig .arch-card-text {
+    font-family: var(--font);
+    font-size: 14px;
+    fill: var(--ink-2);
+}
+
+.arch-fig .arch-card-value {
+    font-family: var(--font);
+    font-size: 14px;
+    fill: var(--ink);
+}
+
+.arch-fig:has(.arch-product--openfhir:hover, .arch-product--openfhir:focus-visible) .arch-card--openfhir,
+.arch-fig:has(.arch-product--unio:hover, .arch-product--unio:focus-visible) .arch-card--unio,
+.arch-fig:has(.arch-product--idem:hover, .arch-product--idem:focus-visible) .arch-card--idem {
+    opacity: 1;
+}
+
+/* A product under the pointer or the keyboard keeps its own lines; the
+   others step back. */
+.arch-fig:has(.arch-product--openfhir:hover, .arch-product--openfhir:focus-visible) .arch-lines:not(.arch-lines--openfhir),
+.arch-fig:has(.arch-product--unio:hover, .arch-product--unio:focus-visible) .arch-lines:not(.arch-lines--unio),
+.arch-fig:has(.arch-product--idem:hover, .arch-product--idem:focus-visible) .arch-lines:not(.arch-lines--idem) {
+    opacity: 0.25;
+}
+
+.arch-fig:has(.arch-product:hover, .arch-product:focus-visible) .arch-dots {
+    opacity: 0;
+}
+    </style>
+    <!-- /@css -->
+</head>
+<body>
+
+    <!-- The page is one figure, drawn by tools/architecture.js: the wide one
+         for landscape screens, the narrow one for phones and portrait
+         screens. The stylesheet shows one of the two. Each product in the
+         figure is a link to its own site. -->
+    <main class="arch-page">
+        <a class="arch-home" href="https://syntaric.com/" aria-label="Syntaric, home page"><img src="assets/brand/syntaric.svg" width="31" height="36" alt=""></a>
+        <h1 class="visually-hidden">How openFHIR, Unio and Idem work together</h1>
+        <p class="visually-hidden">FHIR applications reach Unio through openFHIR, which translates between FHIR and openEHR. openEHR applications reach Unio directly. Unio makes the openEHR repositories of many care providers answer as one. Idem stands between the care providers and knows which patient numbers are the same person.</p>
+        <!-- @arch-wide -->
+        <svg class="arch-fig arch-fig--wide" viewBox="4 52 1440 760" role="group" aria-label="FHIR and openEHR applications on one side, care providers on the other, and openFHIR, Unio and Idem between them" xmlns="http://www.w3.org/2000/svg"><circle cx="724" cy="432" r="200" fill="none" stroke="#dbdbda"/><circle cx="724" cy="432" r="304" fill="none" stroke="#dbdbda"/><circle cx="724" cy="432" r="420" fill="none" stroke="#dbdbda"/><defs><linearGradient id="aw-fire" gradientUnits="userSpaceOnUse" x1="150" x2="354" y1="0" y2="0"><stop offset="0" stop-color="#122e49"/><stop offset="0.45" stop-color="#fe933a"/><stop offset="1" stop-color="#c32a30"/></linearGradient><linearGradient id="aw-from-fire" gradientUnits="userSpaceOnUse" x1="474" x2="616" y1="0" y2="0"><stop offset="0" stop-color="#c32a30"/><stop offset="0.5" stop-color="#122e49"/><stop offset="1" stop-color="#1b8a88"/></linearGradient><linearGradient id="aw-into" gradientUnits="userSpaceOnUse" x1="150" x2="616" y1="0" y2="0"><stop offset="0" stop-color="#122e49"/><stop offset="1" stop-color="#1b8a88"/></linearGradient><linearGradient id="aw-out" gradientUnits="userSpaceOnUse" x1="832" x2="1110" y1="0" y2="0"><stop offset="0" stop-color="#1b8a88"/><stop offset="0.8" stop-color="#122e49"/></linearGradient><linearGradient id="aw-to-idem" gradientUnits="userSpaceOnUse" x1="832" x2="1050" y1="0" y2="0"><stop offset="0" stop-color="#1b8a88"/><stop offset="0.5" stop-color="#5a4fcf"/></linearGradient></defs><g class="arch-lines arch-lines--openfhir"><path id="aw-l1" d="M169,204 C280,204 244,270 354,270" stroke="url(#aw-fire)" stroke-width="2"/><path id="aw-l2" d="M169,270 C280,270 244,270 354,270" stroke="url(#aw-fire)" stroke-width="2"/><path id="aw-l3" d="M169,336 C280,336 244,270 354,270" stroke="url(#aw-fire)" stroke-width="2"/><path id="aw-l4" d="M474,270 C570,270 510,406 612,406" stroke="url(#aw-from-fire)" stroke-width="2.5"/></g><g class="arch-lines arch-lines--unio"><path id="aw-l5" d="M169,564 C440,564 440,458 612,458" stroke="url(#aw-into)" stroke-width="2"/><path id="aw-l6" d="M169,630 C440,630 440,458 612,458" stroke="url(#aw-into)" stroke-width="2"/><path id="aw-l7" d="M836,432 C968.6,432 935.5,138 1091,138" stroke="url(#aw-out)" stroke-width="1.75"/><path id="aw-l8" d="M836,432 C968.6,432 935.5,204 1091,204" stroke="url(#aw-out)" stroke-width="1.75"/><path id="aw-l9" d="M836,432 C968.6,432 935.5,270 1091,270" stroke="url(#aw-out)" stroke-width="1.75"/><path id="aw-l10" d="M836,432 C968.6,432 935.5,336 1091,336" stroke="url(#aw-out)" stroke-width="1.75"/><path id="aw-l11" d="M836,432 C968.6,432 935.5,564 1091,564" stroke="url(#aw-out)" stroke-width="1.75"/><path id="aw-l12" d="M836,432 C968.6,432 935.5,630 1091,630" stroke="url(#aw-out)" stroke-width="1.75"/><path id="aw-l13" d="M836,432 C968.6,432 935.5,696 1091,696" stroke="url(#aw-out)" stroke-width="1.75"/></g><g class="arch-lines arch-lines--idem"><path id="aw-l14" d="M836,432 C926,432 960,450 1050,450" stroke="url(#aw-to-idem)" stroke-width="2.5"/><path d="M1110,376 V400 M1110,500 V524" stroke="#5a4fcf" stroke-width="2" stroke-dasharray="1 7"/></g><g class="arch-dots"><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5.8s" begin="-1.74s" repeatCount="indefinite"><mpath href="#aw-l1"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5.8s" begin="-1.74s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="237.1" cy="218.3" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="7.4s" begin="-6.66s" repeatCount="indefinite"><mpath href="#aw-l3"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="7.4s" begin="-6.66s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="325.1" cy="271.8" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5s" begin="-2.5s" repeatCount="indefinite"><mpath href="#aw-l4"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5s" begin="-2.5s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="540.8" cy="338" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5.8s" begin="-3.19s" repeatCount="indefinite"><mpath href="#aw-l5"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5.8s" begin="-3.19s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="443.9" cy="503.1" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="7.4s" begin="-3.11s" repeatCount="indefinite"><mpath href="#aw-l7"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="7.4s" begin="-3.11s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="941.6" cy="320" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5.8s" begin="-3.25s" repeatCount="indefinite"><mpath href="#aw-l9"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5.8s" begin="-3.25s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="965.1" cy="336.5" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="7.4s" begin="-5.18s" repeatCount="indefinite"><mpath href="#aw-l11"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="7.4s" begin="-5.18s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="992.4" cy="535.5" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5.8s" begin="-4.87s" repeatCount="indefinite"><mpath href="#aw-l13"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5.8s" begin="-4.87s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="1029.4" cy="677.9" r="4"/></g><rect x="110" y="164" width="80" height="212" rx="40" fill="#ece9e3" stroke="#bdc2c5"/><g class="arch-icon" transform="translate(150 204)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><g class="arch-icon" transform="translate(150 270)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><g class="arch-icon" transform="translate(150 336)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><rect x="110" y="524" width="80" height="146" rx="40" fill="#ece9e3" stroke="#bdc2c5"/><g class="arch-icon" transform="translate(150 564)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><g class="arch-icon" transform="translate(150 630)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><rect x="1070" y="98" width="80" height="278" rx="40" fill="#ece9e3" stroke="#bdc2c5"/><g class="arch-icon" transform="translate(1110 138)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><g class="arch-icon" transform="translate(1110 204)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><g class="arch-icon" transform="translate(1110 270)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><g class="arch-icon" transform="translate(1110 336)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><rect x="1070" y="524" width="80" height="212" rx="40" fill="#ece9e3" stroke="#bdc2c5"/><g class="arch-icon" transform="translate(1110 564)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><g class="arch-icon" transform="translate(1110 630)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><g class="arch-icon" transform="translate(1110 696)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><text class="arch-label" x="150" y="402" text-anchor="middle">FHIR applications</text><text class="arch-label" x="150" y="696" text-anchor="middle">openEHR applications</text><text class="arch-label" x="1110" y="762" text-anchor="middle">care providers</text><a class="arch-product arch-product--openfhir" href="https://open-fhir.com" target="_blank" rel="noopener" data-goatcounter-click="arch-openfhir" aria-label="openFHIR translates between FHIR and openEHR. Opens open-fhir.com"><rect class="arch-hit" x="328" y="206" width="172" height="252" rx="12"/><svg x="367.5" y="216" width="93" height="108" viewBox="0 0 105 122"><image href="assets/brand/openfhir.svg" x="0" y="0" width="531" height="122"/></svg><svg x="363" y="344" width="102.1" height="20" viewBox="130 27 398 78"><image href="assets/brand/openfhir.svg" x="0" y="0" width="531" height="122"/></svg><text class="arch-note" x="414" y="392" text-anchor="middle">Translates between</text><text class="arch-note" x="414" y="412" text-anchor="middle">FHIR and openEHR</text><text class="arch-link" x="357.2" y="442">open-fhir.com</text><path class="arch-link-rule" d="M357.2,447 H455.8"/><path class="arch-link-arrow" d="M461.8,441 l7.5,-7.5 m-6,0 h6 v6"/></a><a class="arch-product arch-product--unio" href="https://unio.syntaric.com" target="_blank" rel="noopener" data-goatcounter-click="arch-unio" aria-label="Unio makes many openEHR repositories answer as one. Opens unio.syntaric.com"><rect class="arch-hit" x="596" y="316" width="256" height="372" rx="12"/><svg x="615.2" y="324" width="217.6" height="216" viewBox="232 100 549 545"><image href="assets/brand/unio.svg" x="232" y="100" width="1664" height="545"/></svg><svg x="685.7" y="570" width="76.7" height="27" viewBox="864 218 1028 362"><image href="assets/brand/unio.svg" x="232" y="100" width="1664" height="545"/></svg><text class="arch-note" x="724" y="626" text-anchor="middle">Makes many openEHR repositories</text><text class="arch-note" x="724" y="646" text-anchor="middle">answer as one</text><text class="arch-link" x="652.1" y="676">unio.syntaric.com</text><path class="arch-link-rule" d="M652.1,681 H780.9"/><path class="arch-link-arrow" d="M786.9,675 l7.5,-7.5 m-6,0 h6 v6"/></a><a class="arch-product arch-product--idem" href="https://idem.syntaric.com" target="_blank" rel="noopener" data-goatcounter-click="arch-idem" aria-label="Idem knows which patient numbers are the same person. Opens idem.syntaric.com"><rect class="arch-hit" x="1056" y="396" width="328" height="162" rx="12"/><svg x="1065.5" y="404" width="88.9" height="92" viewBox="0 0 116 120"><image href="assets/brand/idem.svg" x="0" y="0" width="403" height="120"/></svg><svg x="1178" y="437" width="71.9" height="25" viewBox="144 16 256 89"><image href="assets/brand/idem.svg" x="0" y="0" width="403" height="120"/></svg><text class="arch-note" x="1178" y="490" text-anchor="start">Knows which patient numbers</text><text class="arch-note" x="1178" y="510" text-anchor="start">are the same person</text><text class="arch-link" x="1178" y="540">idem.syntaric.com</text><path class="arch-link-rule" d="M1178,545 H1306.9"/><path class="arch-link-arrow" d="M1312.9,539 l7.5,-7.5 m-6,0 h6 v6"/></a><g class="arch-card arch-card--openfhir"><path class="arch-card-shape" d="M284,474 H405 L414,465 L423,474 H544 Q550,474 550,480 V675 Q550,681 544,681 H284 Q278,681 278,675 V480 Q278,474 284,474 Z"/><rect x="298" y="494" width="24" height="3" fill="#c32a30"/><text class="arch-card-title" x="298" y="520">openEHR and FHIR bridge</text><text class="arch-card-text" x="298" y="545">Maps between openEHR and FHIR,</text><text class="arch-card-text" x="298" y="565">at both query and read time.</text><path d="M298,581 H530" stroke="#dbdbda"/><text class="arch-label" x="298" y="603">implements</text><text class="arch-card-value" x="298" y="621">FHIR Connect</text><text class="arch-label" x="298" y="645">licence</text><text class="arch-card-value" x="298" y="663">Open source (Apache 2.0)</text></g><g class="arch-card arch-card--unio"><path class="arch-card-shape" d="M594,63 H854 Q860,63 860,69 V304 Q860,310 854,310 H733 L724,319 L715,310 H594 Q588,310 588,304 V69 Q588,63 594,63 Z"/><rect x="608" y="83" width="24" height="3" fill="#1b8a88"/><text class="arch-card-title" x="608" y="109">openEHR federation gateway</text><text class="arch-card-text" x="608" y="134">Takes a standard openEHR request,</text><text class="arch-card-text" x="608" y="154">queries each member repository in</text><text class="arch-card-text" x="608" y="174">parallel and returns one merged</text><text class="arch-card-text" x="608" y="194">result that names its sources.</text><path d="M608,210 H840" stroke="#dbdbda"/><text class="arch-label" x="608" y="232">implements</text><text class="arch-card-value" x="608" y="250">Federation Tier with AQL 1.0.0</text><text class="arch-label" x="608" y="274">licence</text><text class="arch-card-value" x="608" y="292">Commercial</text></g><g class="arch-card arch-card--idem"><path class="arch-card-shape" d="M1166,167 H1426 Q1432,167 1432,173 V408 Q1432,414 1426,414 H1215 L1206,423 L1197,414 H1166 Q1160,414 1160,408 V173 Q1160,167 1166,167 Z"/><rect x="1180" y="187" width="24" height="3" fill="#5a4fcf"/><text class="arch-card-title" x="1180" y="213">Patient identity registry</text><text class="arch-card-text" x="1180" y="238">Links patient records that share a</text><text class="arch-card-text" x="1180" y="258">trusted identifier, such as a</text><text class="arch-card-text" x="1180" y="278">national number. Give it one patient</text><text class="arch-card-text" x="1180" y="298">number and get the others.</text><path d="M1180,314 H1412" stroke="#dbdbda"/><text class="arch-label" x="1180" y="336">implements</text><text class="arch-card-value" x="1180" y="354">IHE PIXm, PDQm, PMIR and XCPD</text><text class="arch-label" x="1180" y="378">licence</text><text class="arch-card-value" x="1180" y="396">Commercial</text></g></svg>
+        <!-- /@arch-wide -->
+        <!-- @arch-narrow -->
+        <svg class="arch-fig arch-fig--narrow" viewBox="6 14 420 1156" role="group" aria-label="FHIR and openEHR applications on one side, care providers on the other, and openFHIR, Unio and Idem between them" xmlns="http://www.w3.org/2000/svg"><circle cx="140" cy="560" r="150" fill="none" stroke="#dbdbda"/><circle cx="140" cy="560" r="236" fill="none" stroke="#dbdbda"/><circle cx="140" cy="560" r="330" fill="none" stroke="#dbdbda"/><defs><linearGradient id="an-fire" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="92" y2="200"><stop offset="0" stop-color="#122e49"/><stop offset="0.45" stop-color="#fe933a"/><stop offset="1" stop-color="#c32a30"/></linearGradient><linearGradient id="an-from-fire" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="250" y2="476"><stop offset="0" stop-color="#c32a30"/><stop offset="0.5" stop-color="#122e49"/><stop offset="1" stop-color="#1b8a88"/></linearGradient><linearGradient id="an-into" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="92" y2="516"><stop offset="0" stop-color="#122e49"/><stop offset="1" stop-color="#1b8a88"/></linearGradient><linearGradient id="an-out" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="644" y2="838"><stop offset="0" stop-color="#1b8a88"/><stop offset="0.8" stop-color="#122e49"/></linearGradient><linearGradient id="an-to-idem" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="644" y2="936"><stop offset="0" stop-color="#1b8a88"/><stop offset="0.5" stop-color="#5a4fcf"/></linearGradient></defs><g class="arch-lines arch-lines--openfhir"><path id="an-l1" d="M70,111 C70,162 116,140 116,198" stroke="url(#an-fire)" stroke-width="2"/><path id="an-l2" d="M116,111 C116,162 116,140 116,198" stroke="url(#an-fire)" stroke-width="2"/><path id="an-l3" d="M162,111 C162,162 116,140 116,198" stroke="url(#an-fire)" stroke-width="2"/><path id="an-l4" d="M164,250 C232,250 192,386 184,484" stroke="url(#an-from-fire)" stroke-width="2.5"/></g><g class="arch-lines arch-lines--unio"><path id="an-l5" d="M303,111 C303,330 310,522 222,522" stroke="url(#an-into)" stroke-width="2"/><path id="an-l6" d="M349,111 C349,330 310,522 222,522" stroke="url(#an-into)" stroke-width="2"/><path id="an-l7" d="M140,648 C140,748 71,728 71,819" stroke="url(#an-out)" stroke-width="1.75"/><path id="an-l8" d="M140,648 C140,748 117,728 117,819" stroke="url(#an-out)" stroke-width="1.75"/><path id="an-l9" d="M140,648 C140,748 163,728 163,819" stroke="url(#an-out)" stroke-width="1.75"/><path id="an-l10" d="M140,648 C140,748 303,728 303,819" stroke="url(#an-out)" stroke-width="1.75"/><path id="an-l11" d="M140,648 C140,748 349,728 349,819" stroke="url(#an-out)" stroke-width="1.75"/></g><g class="arch-lines arch-lines--idem"><path id="an-l12" d="M140,648 C140,770 233,700 233,936" stroke="url(#an-to-idem)" stroke-width="2.5"/><path d="M185,876 L209,942 M281,876 L257,942" stroke="#5a4fcf" stroke-width="2" stroke-dasharray="1 7"/></g><g class="arch-dots"><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5.8s" begin="-2.03s" repeatCount="indefinite"><mpath href="#an-l1"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5.8s" begin="-2.03s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="83" cy="144.3" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="7.4s" begin="-6.29s" repeatCount="indefinite"><mpath href="#an-l3"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="7.4s" begin="-6.29s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="118.8" cy="176.8" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5s" begin="-2.5s" repeatCount="indefinite"><mpath href="#an-l4"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5s" begin="-2.5s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="202.5" cy="330.3" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5.8s" begin="-2.9s" repeatCount="indefinite"><mpath href="#an-l5"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5.8s" begin="-2.9s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="295.5" cy="398.6" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="7.4s" begin="-2.96s" repeatCount="indefinite"><mpath href="#an-l7"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="7.4s" begin="-2.96s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="115.7" cy="725.2" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="5.8s" begin="-3.25s" repeatCount="indefinite"><mpath href="#an-l9"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="5.8s" begin="-3.25s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="153.6" cy="743.7" r="4"/><circle class="arch-dot" r="4" opacity="0"><animateMotion dur="7.4s" begin="-5.33s" repeatCount="indefinite"><mpath href="#an-l11"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.88;1" dur="7.4s" begin="-5.33s" repeatCount="indefinite"/></circle><circle class="arch-dot-still" cx="309" cy="763.6" r="4"/></g><rect x="30" y="52" width="172" height="80" rx="40" fill="#ece9e3" stroke="#bdc2c5"/><g class="arch-icon" transform="translate(70 92)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><g class="arch-icon" transform="translate(116 92)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><g class="arch-icon" transform="translate(162 92)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><rect x="263" y="52" width="126" height="80" rx="40" fill="#ece9e3" stroke="#bdc2c5"/><g class="arch-icon" transform="translate(303 92)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><g class="arch-icon" transform="translate(349 92)"><rect x="-17" y="-13" width="34" height="26" rx="5" fill="#f6f3ee"/><path d="M-17,-5 H17"/><path d="M-11,2 H3 M-11,7.5 H9" stroke="#9ba4ac"/><circle cx="-11.5" cy="-9" r="1.2" fill="#122e49" stroke="none"/><circle cx="-7" cy="-9" r="1.2" fill="#122e49" stroke="none"/></g><rect x="31" y="798" width="172" height="80" rx="40" fill="#ece9e3" stroke="#bdc2c5"/><g class="arch-icon" transform="translate(71 838)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><g class="arch-icon" transform="translate(117 838)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><g class="arch-icon" transform="translate(163 838)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><rect x="263" y="798" width="126" height="80" rx="40" fill="#ece9e3" stroke="#bdc2c5"/><g class="arch-icon" transform="translate(303 838)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><g class="arch-icon" transform="translate(349 838)"><path d="M-17,14 V-3 H-7 V-14 H7 V-3 H17 V14 Z" fill="#f6f3ee"/><path d="M0,-10 V-2 M-4,-6 H4"/><path d="M-3.5,14 V6 H3.5 V14"/><path d="M-12,3 V7 M12,3 V7" stroke="#9ba4ac"/></g><text class="arch-label" x="116" y="38" text-anchor="middle">FHIR applications</text><text class="arch-label" x="326" y="38" text-anchor="middle">openEHR applications</text><text class="arch-label" x="104" y="904" text-anchor="middle">care providers</text><a class="arch-product arch-product--openfhir" href="https://open-fhir.com" target="_blank" rel="noopener" data-goatcounter-click="arch-openfhir" aria-label="openFHIR translates between FHIR and openEHR. Opens open-fhir.com"><rect class="arch-hit" x="42" y="196" width="148" height="220" rx="12"/><svg x="76.4" y="204" width="79.2" height="92" viewBox="0 0 105 122"><image href="assets/brand/openfhir.svg" x="0" y="0" width="531" height="122"/></svg><svg x="70.1" y="310" width="91.8" height="18" viewBox="130 27 398 78"><image href="assets/brand/openfhir.svg" x="0" y="0" width="531" height="122"/></svg><text class="arch-note" x="116" y="354" text-anchor="middle">Translates between</text><text class="arch-note" x="116" y="374" text-anchor="middle">FHIR and openEHR</text><text class="arch-link" x="59.2" y="402">open-fhir.com</text><path class="arch-link-rule" d="M59.2,407 H157.8"/><path class="arch-link-arrow" d="M163.8,401 l7.5,-7.5 m-6,0 h6 v6"/></a><a class="arch-product arch-product--unio" href="https://unio.syntaric.com" target="_blank" rel="noopener" data-goatcounter-click="arch-unio" aria-label="Unio makes many openEHR repositories answer as one. Opens unio.syntaric.com"><rect class="arch-hit" x="48" y="468" width="352" height="214" rx="12"/><svg x="55.4" y="476" width="169.2" height="168" viewBox="232 100 549 545"><image href="assets/brand/unio.svg" x="232" y="100" width="1664" height="545"/></svg><svg x="248" y="548" width="71" height="25" viewBox="864 218 1028 362"><image href="assets/brand/unio.svg" x="232" y="100" width="1664" height="545"/></svg><text class="arch-note" x="248" y="604" text-anchor="start">Makes many openEHR</text><text class="arch-note" x="248" y="624" text-anchor="start">repositories answer</text><text class="arch-note" x="248" y="644" text-anchor="start">as one</text><text class="arch-link" x="248" y="672">unio.syntaric.com</text><path class="arch-link-rule" d="M248,677 H376.9"/><path class="arch-link-arrow" d="M382.9,671 l7.5,-7.5 m-6,0 h6 v6"/></a><a class="arch-product arch-product--idem" href="https://idem.syntaric.com" target="_blank" rel="noopener" data-goatcounter-click="arch-idem" aria-label="Idem knows which patient numbers are the same person. Opens idem.syntaric.com"><rect class="arch-hit" x="123" y="936" width="220" height="220" rx="12"/><svg x="192.4" y="944" width="81.2" height="84" viewBox="0 0 116 120"><image href="assets/brand/idem.svg" x="0" y="0" width="403" height="120"/></svg><svg x="199.9" y="1042" width="66.2" height="23" viewBox="144 16 256 89"><image href="assets/brand/idem.svg" x="0" y="0" width="403" height="120"/></svg><text class="arch-note" x="233" y="1094" text-anchor="middle">Knows which patient numbers</text><text class="arch-note" x="233" y="1114" text-anchor="middle">are the same person</text><text class="arch-link" x="161.1" y="1142">idem.syntaric.com</text><path class="arch-link-rule" d="M161.1,1147 H289.9"/><path class="arch-link-arrow" d="M295.9,1141 l7.5,-7.5 m-6,0 h6 v6"/></a></svg>
+        <!-- /@arch-narrow -->
+    </main>
+
+</body>
+</html>

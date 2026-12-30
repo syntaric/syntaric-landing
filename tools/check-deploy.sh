@@ -37,8 +37,11 @@ for md in "$ROOT"/blog/posts/*.md; do
   expect 404 "$BASE/blog/posts/$name.html"
 done
 
-# Must return 404: private files and build inputs.
+# Must return 404: private files and build inputs, and health/, which is
+# served as health.syntaric.com from its own repository.
 for path in \
+  /health/ \
+  /health/index.html \
   /blog/articles-to-copy.csv \
   /etc/syntaric_12.2025.pdf \
   /package.json \
@@ -52,6 +55,11 @@ for path in \
 do
   expect 404 "$BASE$path"
 done
+
+# Must return 200: the page published by tools/publish-health.sh.
+if [ "$BASE" = "https://syntaric.com" ]; then
+  expect 200 "https://health.syntaric.com/"
+fi
 
 if [ "$fail" -ne 0 ]; then
   exit 1

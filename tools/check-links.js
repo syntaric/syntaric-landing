@@ -22,13 +22,17 @@ const SITE = 'https://syntaric.com';
 const HOME_ANCHORS = ['services', 'engagements', 'expertise', 'products', 'openfhir', 'unio', 'idem', 'collaborators', 'contact', 'writing'];
 const FIGURE_TEXT_LIMIT = 8 * 1024;
 // Goal 10: no third-party loads besides analytics (GoatCounter script and beacon).
-const ALLOWED_HOSTS = new Set(['syntaric.com', 'gc.zgo.at', 'syntaric.goatcounter.com']);
+// health.syntaric.com is our own: health/index.html names it as its canonical address.
+const ALLOWED_HOSTS = new Set(['syntaric.com', 'health.syntaric.com', 'gc.zgo.at', 'syntaric.goatcounter.com']);
 // Documented exceptions (decision E2): URL prefixes allowed despite the host rule.
 const HOST_EXCEPTIONS = ['https://player.vimeo.com/video/1183048650'];
 
-// Generated pages: index.html, blog/index.html and blog/<slug>/index.html.
+// Generated pages: index.html, health/index.html (served as
+// health.syntaric.com; its links are relative to its folder), blog/index.html
+// and blog/<slug>/index.html.
 function listPages(root) {
   const pages = ['index.html'];
+  if (fs.existsSync(path.join(root, 'health', 'index.html'))) pages.push('health/index.html');
   const blog = path.join(root, 'blog');
   for (const e of fs.readdirSync(blog, { withFileTypes: true })) {
     if (!e.isDirectory() || e.name === 'posts') continue;

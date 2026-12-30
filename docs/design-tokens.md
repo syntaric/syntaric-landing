@@ -144,6 +144,71 @@ copies of the faces in `tools/fonts/`.
 
 Approved by the owner on 2026-11-04 (commit 1.7), after one change: the art follows the hero field in light tints instead of two full-navy blades.
 
+## Architecture figure (health.syntaric.com, added 2026-12-30)
+
+One figure that fills the screen, drawn by `tools/architecture.js`. The
+owner chose it from three stills ("A. Flow") on 2026-12-30 and approved the
+still with notes and icons the same day. On seeing the built page the owner
+asked for it to be clearer what can be hovered, and for a popup with a short
+summary of each product; the owner approved the link lines and the cards
+below on 2026-12-31, then asked for the figure to be centred and for the
+page to be served as health.syntaric.com.
+
+The figure adds these values to the tokens above:
+
+| Value | Use | Reason |
+|---|---|---|
+| `#1b8a88` | Unio's lines | The teal of the Unio mark |
+| `#5a4fcf` | Idem's lines | The violet of the Idem mark |
+| `--fire-1`, `--fire-3` | openFHIR's lines | As in "Colour" above |
+| `#9ba4ac` (40% navy) | The quiet strokes inside the icons | The share card art already uses this tint |
+| 11 px mono, 15 px text | The three group labels; the note under each product | The figure text size from "Type"; `--t-s` |
+| 12 px mono | The product's address under its note | Between the labels and the notes |
+| 16 px bold, 14 px text | The title of a card; its text and values | Smaller than the notes, so the card reads as an aside |
+
+Each product colour runs only along the lines that product owns, and fades
+into `--ink` away from it. This widens the rule in "Colour" that product
+colours appear only inside their own blocks.
+
+*   **Layouts:** wide (viewBox 1440 x 760, left to right) on landscape
+    screens from 1000 px, as large as the window allows; narrow (420 x 1156,
+    top to bottom) on phones and portrait screens, at most 30rem wide.
+*   **Centre:** in the wide figure Unio is the centre of the viewBox, so it
+    stands in the middle of the screen with its rings even on all sides, and
+    the figure reaches as far to the left of it as to the right and as far
+    up as down. In the narrow figure the left and right margins are equal.
+    Keep this when a part moves: move Unio or the viewBox with it.
+*   **Products:** the mark, the wordmark and one sentence of what the
+    product does (two or three lines, `--ink-2`). Each is one link to its
+    own site. The page has no nav and no footer, only the feather as a link
+    to the home page.
+*   **Applications and care providers:** line icons (a window, a hospital)
+    with a 2 px `--ink` stroke on `--ground`, in `--panel` capsules with a
+    `--rule` border.
+*   **Background:** three `--hair` rings around Unio.
+*   **Motion:** a point travels along some of the lines, from the
+    applications to Unio and from Unio to the care providers, 5 to 8
+    seconds a line. With reduced motion the points rest. The owner's list of
+    template patterns names "animated SVG dots"; here a point is a request
+    on its way, and the owner has not yet seen it move.
+*   **Link line:** under each note, the product's address in `--mono`
+    `--ink` with a `--rule` underline and a drawn arrow that leaves the
+    page, as the site's text links are. It is what shows, at rest, that the
+    product can be clicked. The underline turns `--ink` on hover and focus.
+*   **Hover and focus:** the lines of the other two products drop to 25%
+    and the points hide. In the wide figure the product's card shows
+    (opacity, `--dur-short`). With the keyboard, the product also gets a
+    2 px `--ink` frame.
+*   **Cards (wide figure only):** 272 wide, `--ground` with a 1 px `--ink`
+    border, 6 px corners, a notch that points at the product and a soft
+    shadow (the tint of `--shadow`, 12 px). A 24 x 3 bar in the product's
+    colour, the title, one or two sentences in `--ink-2`, a `--hair` rule,
+    then "implements" and "licence" as mono labels over their values. This
+    is the one place on the site with a shadow: the card floats over the
+    figure and has to separate from the lines behind it. Each card stands
+    where it covers none of its own product's lines. The narrow figure has
+    no cards.
+
 ## Not in the mockups yet
 
 These follow from the tokens above and are reviewed with the screenshots of

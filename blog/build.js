@@ -8,6 +8,9 @@
  *   - sitemap.xml
  *   - the marker regions of index.html (css, nav, footer); everything
  *     outside the markers is hand-edited (decision #13)
+ *   - health/, the site served as health.syntaric.com: the marker regions of
+ *     its index.html (css and the two figures), its share card, and copies of
+ *     the fonts, logos and icons the page loads
  *
  * Run:   node blog/build.js            (or npm run build)
  * Check: node blog/build.js --check    builds in memory, compares every
@@ -24,6 +27,7 @@ const { imageSize } = require('../tools/image-size');
 const { cleanSnapshot, textSize } = require('../tools/data-rules');
 const strands = require('../tools/strands');
 const { renderCard } = require('../tools/share-card');
+const { architectureFigure } = require('../tools/architecture');
 
 // ─── Paths ────────────────────────────────────────────────────────────────────
 
@@ -184,11 +188,11 @@ function loadCss() {
   const parts = {};
   let current = null;
   for (const line of src.split('\n')) {
-    const m = line.match(/^\/\* @(shared|page (home|blog)) \*\/$/);
+    const m = line.match(/^\/\* @(shared|page (home|blog|architecture)) \*\/$/);
     if (m) { current = m[2] || 'shared'; parts[current] = []; continue; }
     if (current) parts[current].push(line);
   }
-  for (const name of ['shared', 'home', 'blog']) {
+  for (const name of ['shared', 'home', 'blog', 'architecture']) {
     if (!parts[name]) throw new Error(`assets/site.css: missing block /* @${name === 'shared' ? 'shared' : 'page ' + name} */`);
     parts[name] = parts[name].join('\n').trim();
   }
@@ -541,6 +545,13 @@ function sameAsDisk(file, content) {
   return Buffer.isBuffer(content) ? disk.equals(content) : disk.toString('utf8') === content;
 }
 
+/** What health/index.html loads, copied into health/ under the same paths. */
+const HEALTH_COPIES = [
+  'favicon.svg', 'favicon.ico', 'favicon-96x96.png', 'apple-touch-icon.png',
+  'assets/brand/syntaric.svg', 'assets/brand/openfhir.svg', 'assets/brand/unio.svg', 'assets/brand/idem.svg',
+  'assets/fonts/atkinson-hyperlegible-next.woff2', 'assets/fonts/atkinson-hyperlegible-mono.woff2', 'assets/fonts/OFL.txt',
+];
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 /** Newest of front matter `updated` / `date`; a published post needs one. */
@@ -637,8 +648,9 @@ function main() {
   // Share cards (commit 1.7): PNG buffers, compared byte for byte.
   outputs.set(path.join(ROOT, 'assets', 'share', 'home.png'), renderCard({ title: 'Boutique healthcare interoperability consultancy', kicker: 'syntaric.com' }));
   outputs.set(path.join(ROOT, 'assets', 'share', 'blog.png'), renderCard({ title: 'Blog', kicker: 'Articles from our FHIR, openEHR and IHE projects' }));
+  outputs.set(path.join(ROOT, 'health', 'share.png'), renderCard({ title: 'How openFHIR, Unio and Idem work together', kicker: 'health.syntaric.com' }));
   for (const p of publishedPosts) outputs.set(path.join(BLOG_DIR, p.slug, 'share.png'), renderCard({ title: p.meta.title }));
-  log(`  ✓ share cards  (${publishedPosts.length + 2})`);
+  log(`  ✓ share cards  (${publishedPosts.length + 3})`);
 
   // Strand figures, from the cleaned snapshot.
   const snapshot = loadSnapshot(log);
@@ -667,6 +679,23 @@ function main() {
   });
   outputs.set(indexPath, homeHtml);
   log('  ✓ index.html  (marker regions: css, nav, footer, latest-posts, hero, dividers)');
+
+  // health/: the site served as health.syntaric.com, one figure of the
+  // three products in a wide and a narrow layout (tools/architecture.js).
+  // GitHub Pages serves this repository as syntaric.com only, so the folder
+  // is published to a repository of its own (tools/publish-health.sh) and
+  // must hold everything its page loads: the build fills the page's css and
+  // both figures with addresses relative to the folder, and copies the
+  // fonts, logos and icons into it. The page has no nav and no footer.
+  const healthDir = path.join(ROOT, 'health');
+  const healthPath = path.join(healthDir, 'index.html');
+  outputs.set(healthPath, replaceRegions(fs.readFileSync(healthPath, 'utf8'), {
+    css:    `\n    <style>\n${CSS.shared.split("url('/assets/").join("url('assets/")}\n\n${CSS.architecture}\n    </style>\n    `,
+    'arch-wide':   `\n        ${architectureFigure({ layout: 'wide', assets: 'assets' })}\n        `,
+    'arch-narrow': `\n        ${architectureFigure({ layout: 'narrow', assets: 'assets' })}\n        `,
+  }));
+  for (const rel of HEALTH_COPIES) outputs.set(path.join(healthDir, rel), fs.readFileSync(path.join(ROOT, rel)));
+  log(`  ✓ health/  (index.html marker regions: css, arch-wide, arch-narrow; ${HEALTH_COPIES.length} copied files)`);
 
   // TODO-OWNER rule: no published file may carry the marker.
   const todo = [];

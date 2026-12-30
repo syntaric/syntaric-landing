@@ -2,8 +2,9 @@
 /*
  * assets/site.css — the single stylesheet source (decision #13).
  * blog/build.js inlines it into every page: home gets @shared + @page home,
- * blog pages get @shared + @page blog. Edit here, then run `npm run build`.
- * The three marker comments split the file; keep each on its own line.
+ * blog pages get @shared + @page blog, the architecture page gets @shared +
+ * @page architecture. Edit here, then run `npm run build`.
+ * The four marker comments split the file; keep each on its own line.
  * No nested CSS (older WebViews), no animation-timeline.
  */
 
@@ -1399,4 +1400,228 @@ figcaption {
 
 .post-meta {
     margin-top: var(--s-3);
+}
+
+/* @page architecture */
+/* The architecture page (health/, served as health.syntaric.com): one figure that fills the screen,
+   drawn by tools/architecture.js. Values: docs/design-tokens.md,
+   "Architecture figure". The page gets @shared and this block only. */
+
+.arch-page {
+    position: relative;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.arch-home {
+    position: absolute;
+    top: var(--s-5);
+    left: var(--s-5);
+    z-index: 1;
+    display: block;
+    padding: var(--s-1);
+    border-radius: var(--radius);
+}
+
+.arch-home img {
+    display: block;
+    height: 36px;
+    width: auto;
+}
+
+.arch-home:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+/* Phones and portrait screens: the figure that reads top to bottom, at the
+   width of a phone. Landscape screens from 1000 px: the figure that reads
+   left to right, as large as the window allows. */
+.arch-fig {
+    display: block;
+}
+
+.arch-fig--wide {
+    display: none;
+}
+
+.arch-fig--narrow {
+    width: 100%;
+    max-width: 30rem;
+    height: auto;
+    margin: 0 auto;
+    padding: var(--s-8) var(--s-3) var(--s-6);
+}
+
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+    .arch-fig--wide {
+        display: block;
+        width: 100%;
+        height: 100vh;
+        height: 100svh;
+        min-height: 34rem;
+    }
+
+    .arch-fig--narrow {
+        display: none;
+    }
+}
+
+.arch-fig .arch-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    fill: var(--ink-3);
+}
+
+/* The ground-coloured edge keeps the rings behind the notes out of the words. */
+.arch-fig .arch-note {
+    font-family: var(--font);
+    font-size: 15px;
+    fill: var(--ink-2);
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 8px;
+    stroke-linejoin: round;
+}
+
+.arch-icon {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.arch-lines {
+    fill: none;
+    stroke-linecap: round;
+    transition: opacity var(--dur-short) var(--ease);
+}
+
+.arch-dot,
+.arch-dot-still {
+    fill: var(--ink);
+}
+
+/* The points travel along the lines; with reduced motion they rest. */
+.arch-dot-still {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arch-dot {
+        display: none;
+    }
+
+    .arch-dot-still {
+        display: inline;
+    }
+}
+
+/* The area of a product that takes the pointer. With the keyboard on the
+   product it is also the focus frame: the link's own outline would follow
+   the uncropped logo files, far outside the product. */
+.arch-hit {
+    fill: transparent;
+}
+
+.arch-product:focus-visible {
+    outline: none;
+}
+
+.arch-product:focus-visible .arch-hit {
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.arch-product {
+    cursor: pointer;
+}
+
+/* The product's address under its note, drawn as the site's text links are:
+   it is what says, before the pointer arrives, that the product is a link. */
+.arch-fig .arch-link {
+    font-family: var(--mono);
+    font-size: 12px;
+    fill: var(--ink);
+}
+
+.arch-link-rule,
+.arch-link-arrow {
+    fill: none;
+    stroke: var(--rule);
+    stroke-width: 1;
+    transition: stroke var(--dur-short) var(--ease);
+}
+
+.arch-link-arrow {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.arch-product:hover .arch-link-rule,
+.arch-product:focus-visible .arch-link-rule {
+    stroke: var(--ink);
+}
+
+/* The card of a product (wide figure only): it shows while the pointer or
+   the keyboard is on the product, and never takes the pointer itself. */
+.arch-card {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-short) var(--ease);
+}
+
+.arch-card-shape {
+    fill: var(--ground);
+    stroke: var(--ink);
+    stroke-width: 1;
+    filter: drop-shadow(0 8px 12px rgba(18, 46, 73, 0.10));
+}
+
+.arch-fig .arch-card-title {
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 700;
+    fill: var(--ink);
+}
+
+.arch-fig .arch-card-text {
+    font-family: var(--font);
+    font-size: 14px;
+    fill: var(--ink-2);
+}
+
+.arch-fig .arch-card-value {
+    font-family: var(--font);
+    font-size: 14px;
+    fill: var(--ink);
+}
+
+.arch-fig:has(.arch-product--openfhir:hover, .arch-product--openfhir:focus-visible) .arch-card--openfhir,
+.arch-fig:has(.arch-product--unio:hover, .arch-product--unio:focus-visible) .arch-card--unio,
+.arch-fig:has(.arch-product--idem:hover, .arch-product--idem:focus-visible) .arch-card--idem {
+    opacity: 1;
+}
+
+/* A product under the pointer or the keyboard keeps its own lines; the
+   others step back. */
+.arch-fig:has(.arch-product--openfhir:hover, .arch-product--openfhir:focus-visible) .arch-lines:not(.arch-lines--openfhir),
+.arch-fig:has(.arch-product--unio:hover, .arch-product--unio:focus-visible) .arch-lines:not(.arch-lines--unio),
+.arch-fig:has(.arch-product--idem:hover, .arch-product--idem:focus-visible) .arch-lines:not(.arch-lines--idem) {
+    opacity: 0.25;
+}
+
+.arch-fig:has(.arch-product:hover, .arch-product:focus-visible) .arch-dots {
+    opacity: 0;
 }

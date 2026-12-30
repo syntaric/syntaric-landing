@@ -3,6 +3,9 @@
 # This is a deny-list: a new private file is public until it is added here.
 # tools/check-deploy.sh checks the result after each deploy.
 exclude:
+  # health/ is the site health.syntaric.com, published from its own
+  # repository (tools/publish-health.sh); it is not part of syntaric.com.
+  - health/
   - tools/
   - data/
   - partials/
