@@ -116,7 +116,9 @@ One-time setup:
 
 1. On GitHub, create the public repository `health-landing`, empty.
 2. Run `npm run publish:health`. It pushes `health/` to that repository's
-   `main` branch.
+   `main` branch. If GitHub created the repository with a README, the
+   script stops and names that commit; run
+   `npm run publish:health -- --replace` once to overwrite it.
 3. In the repository's settings, under Pages, publish from the `main`
    branch. The custom domain is read from the `CNAME` file. Enforce HTTPS
    once GitHub offers it.
